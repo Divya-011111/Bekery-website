@@ -1,0 +1,9 @@
+/* Cart logic: LocalStorage, coupons, delivery */
+const cart=()=>store.get('bk_cart',[]);
+function addToCart(id){const c=cart(),i=c.find(x=>x.id==id);i?i.qty++:c.push({id,qty:1});store.set('bk_cart',c);badges();toast('Added to cart')}
+const coupons=()=>store.get('bk_coupons',{BAKE10:10,SWEET20:20});
+function totals(){const sub=cart().reduce((s,i)=>s+(byId(i.id)?.price||0)*i.qty,0),code=store.get('bk_coupon',''),pct=coupons()[code]||0,disc=Math.round(sub*pct/100),ship=sub-disc>=999||!sub?0:60;return{sub,disc,ship,total:sub-disc+ship,code}}
+function summaryHTML(){const t=totals();return `<div class="tot"><span>Subtotal</span><span>${inr(t.sub)}</span></div><div class="tot"><span>Discount ${t.code}</span><span>-${inr(t.disc)}</span></div><div class="tot"><span>Delivery (free above ₹999)</span><span>${t.ship?inr(t.ship):'Free'}</span></div><div class="tot g"><span>Total</span><span>${inr(t.total)}</span></div>`}
+function initCart(){const draw=()=>{const c=cart();$('#items').innerHTML=c.length?c.map(i=>{const p=byId(i.id);return `<div class="ci"><span class="em">${p.emoji}</span><div><b>${p.name}</b><br>${inr(p.price)}</div><span class="qty"><button data-q="${i.id}" data-d="-1" aria-label="Less">−</button> ${i.qty} <button data-q="${i.id}" data-d="1" aria-label="More">+</button></span><button class="ib" data-rm="${i.id}" aria-label="Remove">✕</button></div>`}).join(''):'<p>Your cart is empty. <a href="shop.html"><u>Browse the shop</u></a></p>';$('#sum').innerHTML=summaryHTML();badges()};
+$('#items').onclick=e=>{const d=e.target.dataset;let c=cart();if(d.q){const i=c.find(x=>x.id==d.q);i.qty+=+d.d;c=c.filter(x=>x.qty>0)}if(d.rm)c=c.filter(x=>x.id!=d.rm);store.set('bk_cart',c);draw()};
+$('#apply').onclick=()=>{const v=$('#code').value.trim().toUpperCase();if(coupons()[v]){store.set('bk_coupon',v);toast(`Coupon applied: ${coupons()[v]}% off`)}else{store.set('bk_coupon','');toast('Invalid coupon')}draw()};draw()}
